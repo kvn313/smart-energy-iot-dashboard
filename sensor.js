@@ -1,10 +1,17 @@
 const mqtt = require("mqtt");
 
-// Public broker (easy for learning)
 const BROKER_URL = "mqtt://broker.hivemq.com";
-
-// Use a specific topic to avoid conflicts with other users
 const TOPIC = "jaliko/smart-energy/energy/data";
+
+const DEVICES = ["sensor-001", "sensor-002", "sensor-003", "sensor-004"];
+
+function randInt(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+function getRandomDevice() {
+  return DEVICES[randInt(0, DEVICES.length - 1)];
+}
 
 const client = mqtt.connect(BROKER_URL, {
   connectTimeout: 10_000,
@@ -16,23 +23,17 @@ client.on("connect", () => {
 
   setInterval(() => {
     const payload = {
-      deviceId: "sensor-001",
-      watt: Math.floor(Math.random() * 1000) + 1, // 1..1000
+      deviceId: getRandomDevice(),
+      watt: randInt(50, 1200),
       timestamp: new Date().toISOString(),
     };
 
-    const message = JSON.stringify(payload);
-
-    client.publish(TOPIC, message, { qos: 0 }, (err) => {
-      if (err) {
-        console.error("❌ Publish error:", err.message);
-      } else {
-        console.log("📤 Published:", message);
-      }
-    });
+    const msg = JSON.stringify(payload);
+    client.publish(TOPIC, msg);
+    console.log("📤 Published:", msg);
   }, 5000);
 });
 
-client.on("reconnect", () => console.log("🔄 Reconnecting..."));
-client.on("error", (err) => console.error("❌ MQTT error:", err.message));
-client.on("close", () => console.log("🔌 Connection closed"));
+client.on("reconnect", () => console.log("🔄 Sensor reconnecting..."));
+client.on("error", (err) => console.error("❌ Sensor MQTT error:", err.message));
+client.on("close", () => console.log("🔌 Sensor connection closed"));
