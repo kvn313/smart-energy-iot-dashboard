@@ -44,7 +44,7 @@ function updateLiveBadge(updatedAt) {
 
   if (!updatedAt) {
     badge.className = "badge offline";
-    text.textContent = "WAITING";
+    text.textContent = "OFFLINE";
     return;
   }
 
