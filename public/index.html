@@ -1,77 +1,379 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Smart Energy IoT Dashboard</title>
   <style>
-    body { font-family: system-ui, Arial; margin: 24px; background:#fafafa; color:#111; }
-    h2 { margin: 0 0 16px 0; display:flex; align-items:center; gap:10px; }
-    .grid { display:grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
-    .card { background:#fff; border:1px solid #e6e6e6; padding:16px; border-radius:12px; box-shadow: 0 1px 3px rgba(0,0,0,.04); }
-    .muted { color:#666; font-size: 13px; }
-    .row { display:flex; gap:16px; flex-wrap:wrap; }
-    .stat { min-width: 180px; }
-    .stat b { display:block; font-size:13px; color:#555; margin-bottom:4px; }
-    .stat span { font-size: 20px; font-weight: 700; }
-    table { width:100%; border-collapse: collapse; background:#fff; border:1px solid #e6e6e6; border-radius:12px; overflow:hidden; }
-    th, td { border-bottom: 1px solid #f0f0f0; padding:10px; text-align:left; vertical-align: top; }
-    th { font-size: 13px; color:#444; background:#fcfcfc; }
-    .hash { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
-    .pill { display:inline-block; padding:2px 10px; border-radius:999px; background:#f3f4f6; font-size:12px; }
-    .err { color: #b91c1c; font-size: 13px; }
-    @media (max-width: 900px){ .grid{ grid-template-columns:1fr; } }
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --green: #10b981;
+      --green-bg: #ecfdf5;
+      --green-text: #065f46;
+      --amber: #f59e0b;
+      --amber-bg: #fffbeb;
+      --amber-text: #92400e;
+      --red: #ef4444;
+      --red-bg: #fef2f2;
+      --red-text: #991b1b;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      margin: 0;
+      padding: 24px;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 16px 20px;
+      border-radius: 14px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .title-group h2 {
+      margin: 0;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .title-group p {
+      margin: 4px 0 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    select {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      outline: none;
+    }
+    select:focus { border-color: var(--accent); }
+
+    /* Live Status Badge */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+    .badge.live { background: var(--green-bg); color: var(--green-text); }
+    .badge.stale { background: var(--amber-bg); color: var(--amber-text); }
+    .badge.offline { background: var(--red-bg); color: var(--red-text); }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+    .badge.live .dot {
+      background: var(--green);
+      animation: pulse 1.6s infinite;
+    }
+    .badge.stale .dot { background: var(--amber); }
+    .badge.offline .dot { background: var(--red); }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65); }
+      70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    /* Grid & Cards */
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 20px;
+      border-radius: 14px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .card-header h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .muted { color: var(--muted); font-size: 13px; }
+
+    /* KPI Stats */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .stat-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .stat-box b {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .stat-box span {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .contract-bar {
+      margin-top: 14px;
+      padding: 10px 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .contract-bar code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #334155;
+      word-break: break-all;
+    }
+
+    /* Sensor Highlight */
+    .watt-hero {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .watt-value {
+      font-size: 30px;
+      font-weight: 800;
+      color: var(--accent);
+    }
+    .watt-unit {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .chart-wrap {
+      margin-top: 12px;
+      height: 110px;
+    }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--card);
+    }
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 11px 14px;
+      text-align: left;
+      vertical-align: middle;
+      font-size: 13px;
+    }
+    th {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      background: #f8fafc;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #f8fafc; }
+
+    .hash-cell {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+    }
+    .pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    .copy-btn {
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      color: #334155;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .copy-btn:hover { background: #e2e8f0; }
+    .copy-btn.copied {
+      background: var(--green-bg);
+      color: var(--green-text);
+      border-color: #a7f3d0;
+    }
+
+    .err {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--red-bg);
+      color: var(--red-text);
+      border: 1px solid #fecaca;
+      font-size: 13px;
+    }
+
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
-
-  <h2>⚡ Smart Energy IoT Dashboard</h2>
-
-  <div class="grid">
-    <div class="card">
-      <div class="row">
-        <div class="stat">
-          <b>Latest Block</b>
-          <span id="block">-</span>
-        </div>
-        <div class="stat">
-          <b>Total Records (on-chain)</b>
-          <span id="count">-</span>
+  <div class="container">
+    <header class="topbar">
+      <div class="title-group">
+        <h2>⚡ Smart Energy IoT Dashboard</h2>
+        <p>Real-time MQTT telemetry &amp; Hardhat blockchain audit log</p>
+      </div>
+      <div class="controls">
+        <select id="deviceFilter" aria-label="Filter by Device">
+          <option value="ALL">All Devices</option>
+        </select>
+        <div id="liveBadge" class="badge offline">
+          <span class="dot"></span>
+          <span id="liveText">WAITING</span>
         </div>
       </div>
-      <div class="muted" style="margin-top:10px;">
-        Contract: <span id="contractAddr">-</span>
+    </header>
+
+    <div class="grid">
+      <!-- Blockchain Status Card -->
+      <div class="card">
+        <div class="card-header">
+          <h3>⛓️ Blockchain State</h3>
+          <span class="muted">Hardhat Local RPC</span>
+        </div>
+        <div class="kpi-grid">
+          <div class="stat-box">
+            <b>Latest Block</b>
+            <span id="block">-</span>
+          </div>
+          <div class="stat-box">
+            <b>Total Records (on-chain)</b>
+            <span id="count">-</span>
+          </div>
+        </div>
+        <div class="contract-bar">
+          <div>
+            <span class="muted">Contract: </span>
+            <code id="contractAddr">-</code>
+          </div>
+          <button type="button" class="copy-btn" id="copyContractBtn" data-copy="">Copy</button>
+        </div>
+        <div class="err" id="chainError" style="display:none;"></div>
       </div>
-      <div class="err" id="chainError" style="margin-top:10px; display:none;"></div>
+
+      <!-- MQTT Live Telemetry Card -->
+      <div class="card">
+        <div class="card-header">
+          <h3>📡 Latest Sensor Data (MQTT)</h3>
+          <span class="muted">Updated: <span id="latestUpdatedAt">-</span></span>
+        </div>
+        <div id="latestSensor" class="muted">Loading...</div>
+        <div class="chart-wrap">
+          <canvas id="wattChart"></canvas>
+        </div>
+      </div>
     </div>
 
+    <!-- On-chain Records Table -->
     <div class="card">
-      <h3 style="margin:0 0 10px 0;">Latest Sensor Data (MQTT)</h3>
-      <div id="latestSensor" class="muted">Loading...</div>
-      <div class="muted" style="margin-top:10px;">
-        Updated at: <span id="latestUpdatedAt">-</span>
+      <div class="card-header">
+        <h3>🧾 Stored Records (Blockchain)</h3>
+        <span class="muted" id="tableSummary">Showing last <span id="shownN">10</span> records</span>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Device</th>
+              <th>SHA-256 Data Hash</th>
+              <th>Timestamp</th>
+            </tr>
+          </thead>
+          <tbody id="records"></tbody>
+        </table>
       </div>
     </div>
   </div>
 
-  <div class="card">
-    <h3 style="margin:0 0 10px 0;">Stored Records (Blockchain)</h3>
-    <div class="muted" style="margin-bottom:10px;">
-      Showing last <span id="shownN">10</span> records
-    </div>
-
-    <table>
-      <thead>
-        <tr>
-          <th>#</th>
-          <th>Device</th>
-          <th>Hash</th>
-          <th>Timestamp</th>
-        </tr>
-      </thead>
-      <tbody id="records"></tbody>
-    </table>
-  </div>
-
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="/ethers.js"></script>
   <script src="app.js"></script>
 </body>
